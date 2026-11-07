@@ -1,4 +1,5 @@
 import { Inter } from "next/font/google";
+import Script from "next/script";
 import "../globals.css";
 import { NextIntlClientProvider } from 'next-intl';
 import { getMessages, setRequestLocale } from 'next-intl/server';
@@ -9,6 +10,7 @@ import { ShopProvider } from "@/context/ShopContext";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import FloatingActions from "@/components/FloatingActions";
+import SmoothScroll from "@/components/SmoothScroll";
 import { getCategoryTree } from "@/lib/categories";
 
 const inter = Inter({
@@ -97,9 +99,10 @@ export default async function LocaleLayout({ children, params }) {
 
   return (
     <html lang={locale} suppressHydrationWarning className={`${inter.variable} h-full antialiased`}>
-      <head>
+      <head suppressHydrationWarning>
         {/* Automatic Extension Attribute Cleaner to eliminate bis_skin_checked hydration mismatch */}
         <script
+          suppressHydrationWarning
           dangerouslySetInnerHTML={{
             __html: `(function(){
               try{
@@ -116,8 +119,12 @@ export default async function LocaleLayout({ children, params }) {
             })();`,
           }}
         />
+      </head>
+      <body suppressHydrationWarning className="min-h-full flex flex-col bg-[#f2f4f8] text-[#081621] font-sans">
         {gtmId && (
-          <script
+          <Script
+            id="gtm-script"
+            strategy="afterInteractive"
             dangerouslySetInnerHTML={{
               __html: `(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
 new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
@@ -127,8 +134,6 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
             }}
           />
         )}
-      </head>
-      <body suppressHydrationWarning className="min-h-full flex flex-col bg-[#f2f4f8] text-[#081621] font-sans">
         {gtmId && (
           <noscript>
             <iframe
@@ -139,14 +144,16 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
             />
           </noscript>
         )}
-        <NextIntlClientProvider messages={messages} locale={locale}>
-          <ShopProvider>
-            <Navbar categoryTree={categoryTree} />
-            <main className="w-full flex-grow flex flex-col">{children}</main>
-            <Footer />
-            <FloatingActions />
-          </ShopProvider>
-        </NextIntlClientProvider>
+        <SmoothScroll>
+          <NextIntlClientProvider messages={messages} locale={locale}>
+            <ShopProvider>
+              <Navbar categoryTree={categoryTree} />
+              <main className="w-full flex-grow flex flex-col">{children}</main>
+              <Footer />
+              <FloatingActions />
+            </ShopProvider>
+          </NextIntlClientProvider>
+        </SmoothScroll>
       </body>
     </html>
   );
