@@ -63,6 +63,10 @@ export default function AdminDashboardPage() {
   const [productSearch, setProductSearch] = useState('');
   const [selectedCategoryFilter, setSelectedCategoryFilter] = useState('all');
   const [showAddModal, setShowAddModal] = useState(false);
+  const [editingProductId, setEditingProductId] = useState(null);
+  const [savingProduct, setSavingProduct] = useState(false);
+  const [customCategoryMode, setCustomCategoryMode] = useState(false);
+  const [customBrandMode, setCustomBrandMode] = useState(false);
 
   // Form state for creating new product
   const [formData, setFormData] = useState({
@@ -291,14 +295,56 @@ export default function AdminDashboardPage() {
       return parts.join(' > ');
     };
 
-    return categoriesList.map((c) => ({
+    const baseList = categoriesList.map((c) => ({
       id: String(c._id || c.id || c.slug),
       name: c.name || c.title || c.slug,
       slug: c.slug,
       label: getLabel(c),
       raw: c
-    })).sort((a, b) => a.label.localeCompare(b.label));
-  }, [categoriesList]);
+    }));
+
+    const seenNames = new Set(baseList.map(c => (c.name || '').toLowerCase()));
+    const seenSlugs = new Set(baseList.map(c => (c.slug || '').toLowerCase()));
+
+    productsList.forEach((p) => {
+      const catName = (p.category || '').trim();
+      const catSlug = (p.categorySlug || catName.toLowerCase().replace(/\s+/g, '-')).trim();
+      if (catName && !seenNames.has(catName.toLowerCase()) && !seenSlugs.has(catSlug.toLowerCase())) {
+        seenNames.add(catName.toLowerCase());
+        seenSlugs.add(catSlug.toLowerCase());
+        baseList.push({
+          id: catSlug,
+          name: catName,
+          slug: catSlug,
+          label: catName,
+          raw: null
+        });
+      }
+    });
+
+    return baseList.sort((a, b) => a.label.localeCompare(b.label));
+  }, [categoriesList, productsList]);
+
+  // Merge API brands with any custom brands already assigned to products
+  const mergedBrandsList = React.useMemo(() => {
+    const names = new Set();
+    const result = [];
+    (Array.isArray(brandsList) ? brandsList : []).forEach((b) => {
+      const name = (b.name || '').trim();
+      if (name && !names.has(name.toLowerCase())) {
+        names.add(name.toLowerCase());
+        result.push({ id: b._id || b.id || name, name });
+      }
+    });
+    productsList.forEach((p) => {
+      const name = (p.brand || '').trim();
+      if (name && !names.has(name.toLowerCase())) {
+        names.add(name.toLowerCase());
+        result.push({ id: name, name });
+      }
+    });
+    return result.sort((a, b) => a.name.localeCompare(b.name));
+  }, [brandsList, productsList]);
 
   // Filtered products list
   const filteredProducts = productsList.filter(p => {
@@ -356,14 +402,103 @@ export default function AdminDashboardPage() {
     return Object.values(productSales).sort((a, b) => b.sales - a.sales).slice(0, 5);
   }, [ordersList]);
 
-  // Handle Add Product Submit
-  const handleAddProduct = async (e) => {
+  const resetProductForm = () => {
+    setEditingProductId(null);
+    setCustomCategoryMode(false);
+    setCustomBrandMode(false);
+    setFormData({
+      name: '',
+      slug: '',
+      price: '',
+      discountPrice: '',
+      category: '',
+      categorySlug: '',
+      categoryId: '',
+      brand: '',
+      stock: '15',
+      warranty: '3 Years Official Warranty',
+      badge: 'New Arrival',
+      image: 'https://images.unsplash.com/photo-1587202372775-e229f172b9d7?w=800&auto=format&fit=crop',
+      extraImages: '',
+      keyFeaturesText: '',
+      specificationsText: '',
+      description: '',
+      isFlashSale: false,
+      isFeatured: true
+    });
+  };
+
+  const openAddProductModal = () => {
+    resetProductForm();
+    setShowAddModal(true);
+  };
+
+  const openEditProductModal = (prod) => {
+    if (!prod) return;
+    const pid = prod.id || prod._id;
+    const imgs = Array.isArray(prod.images) && prod.images.length > 0
+      ? prod.images
+      : (prod.image ? [prod.image] : []);
+
+    const matchedCat = formattedCategories.find(
+      (c) =>
+        (prod.categoryId && c.id === String(prod.categoryId)) ||
+        (prod.categorySlug && c.slug === prod.categorySlug) ||
+        (prod.category && c.name?.toLowerCase() === prod.category.toLowerCase())
+    );
+
+    const hasCustomCat = Boolean(prod.category && !matchedCat);
+    const matchedBrand = mergedBrandsList.find(
+      (b) => prod.brand && b.name.toLowerCase() === prod.brand.toLowerCase()
+    );
+    const hasCustomBrand = Boolean(prod.brand && !matchedBrand);
+
+    setEditingProductId(pid);
+    setCustomCategoryMode(hasCustomCat);
+    setCustomBrandMode(hasCustomBrand);
+    setFormData({
+      name: prod.name || '',
+      slug: prod.slug || '',
+      price: prod.price !== undefined && prod.price !== null ? String(prod.price) : '',
+      discountPrice: prod.discountPrice !== undefined && prod.discountPrice !== null ? String(prod.discountPrice) : '',
+      category: matchedCat ? matchedCat.name : (prod.category || ''),
+      categorySlug: matchedCat ? matchedCat.slug : (prod.categorySlug || ''),
+      categoryId: matchedCat ? matchedCat.id : (prod.categoryId ? String(prod.categoryId) : ''),
+      brand: matchedBrand ? matchedBrand.name : (prod.brand || ''),
+      stock: prod.stock !== undefined && prod.stock !== null ? String(prod.stock) : '0',
+      warranty: prod.warranty || '',
+      badge: prod.badge || '',
+      image: imgs[0] || '',
+      extraImages: imgs.slice(1).join('\n'),
+      keyFeaturesText: Array.isArray(prod.keyFeatures) ? prod.keyFeatures.join('\n') : '',
+      specificationsText: prod.specifications && typeof prod.specifications === 'object'
+        ? Object.entries(prod.specifications).map(([k, v]) => `${k} : ${v}`).join('\n')
+        : '',
+      description: prod.description || '',
+      isFlashSale: Boolean(prod.isFlashSale),
+      isFeatured: Boolean(prod.isFeatured)
+    });
+    setShowAddModal(true);
+  };
+
+  // Handle Add or Edit Product Submit
+  const handleSaveProduct = async (e) => {
     e.preventDefault();
     if (!formData.name || !formData.price) {
       alert('Product title and price are required.');
       return;
     }
+    if (!formData.category || !formData.category.trim()) {
+      alert('Please select or enter a Category.');
+      return;
+    }
+    if (!formData.brand || !formData.brand.trim()) {
+      alert('Please select or enter a Brand.');
+      return;
+    }
 
+    const cleanCategory = formData.category.trim();
+    const cleanBrand = formData.brand.trim();
     const calculatedSlug = (formData.slug || formData.name)
       .toLowerCase()
       .trim()
@@ -390,35 +525,30 @@ export default function AdminDashboardPage() {
         if (parts.length >= 2) {
           const k = parts[0].trim();
           const v = parts.slice(1).join(':').trim();
-          specsObj[k] = v;
+          if (k) specsObj[k] = v;
         }
       });
     }
     if (Object.keys(specsObj).length === 0) {
       specsObj = {
-        'Brand': formData.brand,
-        'Category': formData.category.toUpperCase(),
+        'Brand': cleanBrand,
+        'Category': cleanCategory.toUpperCase(),
         'Warranty': formData.warranty
       };
     }
 
-    const newProd = {
-      id: `prod-${Date.now()}`,
-      _id: `prod-${Date.now()}`,
-      name: formData.name,
-      slug: calculatedSlug,
-      brand: formData.brand,
-      category: formData.category,
-      categorySlug: formData.categorySlug || (formData.category ? formData.category.toLowerCase().replace(/\s+/g, '-') : ''),
+    const basePayload = {
+      name: formData.name.trim(),
+      brand: cleanBrand,
+      category: cleanCategory,
+      categorySlug: formData.categorySlug || cleanCategory.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, ''),
       categoryId: formData.categoryId || undefined,
       price: Number(formData.price),
       discountPrice: Number(formData.discountPrice || formData.price),
       images: allImages.length > 0 ? allImages : ['https://images.unsplash.com/photo-1587202372775-e229f172b9d7?w=800&auto=format&fit=crop'],
-      rating: 5.0,
-      reviewsCount: 1,
-      stock: Number(formData.stock || 10),
+      stock: Number(formData.stock || 0),
       warranty: formData.warranty || '3 Years Official Warranty',
-      badge: formData.badge || 'New Arrival',
+      badge: formData.badge || '',
       keyFeatures: keyFeaturesArr,
       specifications: specsObj,
       description: formData.description || `${formData.name} is a high performance tech component with official warranty.`,
@@ -427,45 +557,47 @@ export default function AdminDashboardPage() {
     };
 
     try {
-      const res = await fetch(`${API_BASE_URL}/api/products`, {
-        method: 'POST',
+      setSavingProduct(true);
+      const isEditing = Boolean(editingProductId);
+      const url = isEditing
+        ? `${API_BASE_URL}/api/products/${encodeURIComponent(editingProductId)}`
+        : `${API_BASE_URL}/api/products`;
+      const payload = isEditing
+        ? { ...basePayload, ...(formData.slug ? { slug: calculatedSlug } : {}) }
+        : {
+            ...basePayload,
+            id: `prod-${Date.now()}`,
+            _id: `prod-${Date.now()}`,
+            slug: calculatedSlug,
+            rating: 5.0,
+            reviewsCount: 1
+          };
+
+      const res = await fetch(url, {
+        method: isEditing ? 'PUT' : 'POST',
         headers: {
           'Content-Type': 'application/json',
           ...(token ? { 'Authorization': `Bearer ${token}` } : {})
         },
-        body: JSON.stringify(newProd)
+        body: JSON.stringify(payload)
       });
       const data = await res.json();
       if (!res.ok) {
-        alert(`❌ Failed to save product: ${data.message || 'Server error'}`);
+        alert(`❌ Failed to ${isEditing ? 'update' : 'save'} product: ${data.message || 'Server error'}`);
         return;
       }
 
-      alert('✅ Product successfully created and saved to MongoDB Atlas!');
+      alert(isEditing
+        ? '✅ Product updated successfully!'
+        : '✅ Product successfully created and saved to MongoDB Atlas!'
+      );
       setShowAddModal(false);
-      // Reset form
-      setFormData({
-        name: '',
-        slug: '',
-        price: '',
-        discountPrice: '',
-        category: 'gpu',
-        brand: 'ASUS',
-        stock: '15',
-        warranty: '3 Years Official Warranty',
-        badge: 'New Arrival',
-        image: 'https://images.unsplash.com/photo-1587202372775-e229f172b9d7?w=800&auto=format&fit=crop',
-        extraImages: '',
-        keyFeaturesText: '',
-        specificationsText: '',
-        description: '',
-        isFlashSale: false,
-        isFeatured: true
-      });
-      // Refetch full inventory from server
+      resetProductForm();
       await loadAdminProducts();
     } catch (err) {
       alert(`❌ Network error while saving product: ${err.message}`);
+    } finally {
+      setSavingProduct(false);
     }
   };
 
@@ -619,7 +751,7 @@ export default function AdminDashboardPage() {
 
         <div className="flex items-center gap-3">
           <button
-            onClick={() => setShowAddModal(true)}
+            onClick={openAddProductModal}
             className="bg-[#ea580c] hover:bg-orange-600 text-white font-extrabold text-xs px-5 py-3 rounded-xl flex items-center gap-2 shadow-lg transition-all"
           >
             <Plus size={18} />
@@ -806,7 +938,7 @@ export default function AdminDashboardPage() {
                     <p className="text-xs text-slate-500">Manage products, stock levels, and flash sale status.</p>
                   </div>
                   <button
-                    onClick={() => setShowAddModal(true)}
+                    onClick={openAddProductModal}
                     className="bg-[#ea580c] hover:bg-orange-600 text-white font-bold text-xs px-4 py-2.5 rounded-xl flex items-center gap-1.5 shadow-md w-fit"
                   >
                     <Plus size={16} />
@@ -907,11 +1039,19 @@ export default function AdminDashboardPage() {
                             </td>
                             <td className="p-3 text-right">
                               <div className="flex items-center justify-end gap-2">
-                                <Link href={`/products/${prod.slug || pid}`} target="_blank" className="text-slate-400 hover:text-blue-600 p-1">
+                                <Link href={`/products/${prod.slug || pid}`} target="_blank" title="View Product" className="text-slate-400 hover:text-blue-600 p-1">
                                   <Eye size={16} />
                                 </Link>
                                 <button
+                                  onClick={() => openEditProductModal(prod)}
+                                  title="Edit Product"
+                                  className="text-slate-400 hover:text-orange-500 p-1"
+                                >
+                                  <Edit size={16} />
+                                </button>
+                                <button
                                   onClick={() => handleDeleteProduct(pid)}
+                                  title="Delete Product"
                                   className="text-slate-400 hover:text-red-600 p-1"
                                 >
                                   <Trash2 size={16} />
@@ -1363,25 +1503,29 @@ export default function AdminDashboardPage() {
         </main>
       </div>
 
-      {/* FULL COMPREHENSIVE ADD NEW PRODUCT MODAL */}
+      {/* FULL COMPREHENSIVE ADD / EDIT PRODUCT MODAL */}
       {showAddModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="fixed inset-0 bg-slate-950/70 backdrop-blur-md" onClick={() => setShowAddModal(false)} />
+          <div className="fixed inset-0 bg-slate-950/70 backdrop-blur-md" onClick={() => { setShowAddModal(false); resetProductForm(); }} />
           <div className="relative bg-white dark:bg-slate-900 w-full max-w-2xl rounded-3xl shadow-2xl p-6 z-10 text-slate-900 dark:text-slate-100 space-y-4 max-h-[90vh] overflow-y-auto border border-slate-200 dark:border-slate-800">
             <div className="flex items-center justify-between border-b dark:border-slate-800 pb-3">
               <div>
                 <h3 className="font-black text-lg text-slate-900 dark:text-slate-100 flex items-center gap-2">
                   <Package className="text-orange-500" size={20} />
-                  <span>Add New Product to Catalog</span>
+                  <span>{editingProductId ? 'Edit Product Details' : 'Add New Product to Catalog'}</span>
                 </h3>
-                <p className="text-[11px] text-slate-500">Fill in complete product specification details for store indexing.</p>
+                <p className="text-[11px] text-slate-500">
+                  {editingProductId
+                    ? `Updating product ID: ${editingProductId}`
+                    : 'Fill in complete product specification details for store indexing.'}
+                </p>
               </div>
-              <button onClick={() => setShowAddModal(false)} className="text-slate-400 hover:text-slate-900 dark:hover:text-white p-1">
+              <button onClick={() => { setShowAddModal(false); resetProductForm(); }} className="text-slate-400 hover:text-slate-900 dark:hover:text-white p-1">
                 <X size={22} />
               </button>
             </div>
 
-            <form onSubmit={handleAddProduct} className="space-y-4 text-xs">
+            <form onSubmit={handleSaveProduct} className="space-y-4 text-xs">
               
               {/* Product Title */}
               <div>
@@ -1421,52 +1565,120 @@ export default function AdminDashboardPage() {
                 </div>
               </div>
 
-              {/* Category & Brand Dropdowns */}
+              {/* Category & Brand Dropdowns with Custom Type-in Support */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="font-bold text-slate-900 dark:text-slate-100 block mb-1">Category *</label>
-                  <select
-                    value={formData.categoryId || formData.categorySlug || formData.category}
-                    onChange={(e) => {
-                      const selectedVal = e.target.value;
-                      const matched = formattedCategories.find(c => c.id === selectedVal || c.slug === selectedVal);
-                      if (matched) {
-                        setFormData({
-                          ...formData,
-                          categoryId: matched.id,
-                          category: matched.name,
-                          categorySlug: matched.slug
-                        });
-                      } else {
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="font-bold text-slate-900 dark:text-slate-100">Category *</label>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const next = !customCategoryMode;
+                        setCustomCategoryMode(next);
+                        if (next) {
+                          setFormData(prev => ({ ...prev, categoryId: '' }));
+                        }
+                      }}
+                      className="text-[11px] font-bold text-orange-600 hover:text-orange-500"
+                    >
+                      {customCategoryMode ? '← Choose from List' : '+ Type New Category'}
+                    </button>
+                  </div>
+                  {customCategoryMode ? (
+                    <input
+                      type="text"
+                      required
+                      placeholder="e.g. Gaming Chair"
+                      value={formData.category}
+                      onChange={(e) => {
+                        const val = e.target.value;
                         setFormData({
                           ...formData,
                           categoryId: '',
-                          category: selectedVal,
-                          categorySlug: selectedVal ? selectedVal.toLowerCase().replace(/\s+/g, '-') : ''
+                          category: val,
+                          categorySlug: val ? val.toLowerCase().trim().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '') : ''
                         });
-                      }
-                    }}
-                    className="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 font-bold text-slate-900 dark:text-slate-100"
-                  >
-                    <option value="">Select Category</option>
-                    {formattedCategories.map(c => (
-                      <option key={c.id} value={c.id}>{c.label}</option>
-                    ))}
-                  </select>
+                      }}
+                      className="w-full p-2.5 border border-orange-400 dark:border-orange-500 rounded-xl bg-white dark:bg-slate-800 font-bold text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                    />
+                  ) : (
+                    <select
+                      value={formData.categoryId || formData.categorySlug || formData.category}
+                      onChange={(e) => {
+                        const selectedVal = e.target.value;
+                        if (selectedVal === '__custom__') {
+                          setCustomCategoryMode(true);
+                          setFormData({ ...formData, categoryId: '', category: '', categorySlug: '' });
+                          return;
+                        }
+                        const matched = formattedCategories.find(c => c.id === selectedVal || c.slug === selectedVal);
+                        if (matched) {
+                          setFormData({
+                            ...formData,
+                            categoryId: matched.raw ? matched.id : '',
+                            category: matched.name,
+                            categorySlug: matched.slug
+                          });
+                        } else {
+                          setFormData({
+                            ...formData,
+                            categoryId: '',
+                            category: selectedVal,
+                            categorySlug: selectedVal ? selectedVal.toLowerCase().replace(/\s+/g, '-') : ''
+                          });
+                        }
+                      }}
+                      className="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 font-bold text-slate-900 dark:text-slate-100"
+                    >
+                      <option value="">Select Category</option>
+                      {formattedCategories.map(c => (
+                        <option key={c.id} value={c.id}>{c.label}</option>
+                      ))}
+                      <option value="__custom__">+ Type New Category...</option>
+                    </select>
+                  )}
                 </div>
 
                 <div>
-                  <label className="font-bold text-slate-900 dark:text-slate-100 block mb-1">Brand *</label>
-                  <select
-                    value={formData.brand}
-                    onChange={(e) => setFormData({ ...formData, brand: e.target.value })}
-                    className="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 font-bold text-slate-900 dark:text-slate-100"
-                  >
-                    <option value="">Select Brand</option>
-                    {brandsList.map(b => (
-                      <option key={b._id || b.id || b.name} value={b.name}>{b.name}</option>
-                    ))}
-                  </select>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="font-bold text-slate-900 dark:text-slate-100">Brand *</label>
+                    <button
+                      type="button"
+                      onClick={() => setCustomBrandMode(!customBrandMode)}
+                      className="text-[11px] font-bold text-orange-600 hover:text-orange-500"
+                    >
+                      {customBrandMode ? '← Choose from List' : '+ Type New Brand'}
+                    </button>
+                  </div>
+                  {customBrandMode ? (
+                    <input
+                      type="text"
+                      required
+                      placeholder="e.g. Logitech"
+                      value={formData.brand}
+                      onChange={(e) => setFormData({ ...formData, brand: e.target.value })}
+                      className="w-full p-2.5 border border-orange-400 dark:border-orange-500 rounded-xl bg-white dark:bg-slate-800 font-bold text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                    />
+                  ) : (
+                    <select
+                      value={formData.brand}
+                      onChange={(e) => {
+                        if (e.target.value === '__custom__') {
+                          setCustomBrandMode(true);
+                          setFormData({ ...formData, brand: '' });
+                          return;
+                        }
+                        setFormData({ ...formData, brand: e.target.value });
+                      }}
+                      className="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 font-bold text-slate-900 dark:text-slate-100"
+                    >
+                      <option value="">Select Brand</option>
+                      {mergedBrandsList.map(b => (
+                        <option key={b.id || b.name} value={b.name}>{b.name}</option>
+                      ))}
+                      <option value="__custom__">+ Type New Brand...</option>
+                    </select>
+                  )}
                 </div>
               </div>
 
@@ -1554,6 +1766,18 @@ export default function AdminDashboardPage() {
                 />
               </div>
 
+              {/* Description */}
+              <div>
+                <label className="font-bold text-slate-900 dark:text-slate-100 block mb-1">Product Description</label>
+                <textarea
+                  rows={3}
+                  placeholder="Detailed product overview and highlights..."
+                  value={formData.description}
+                  onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                  className="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 font-medium"
+                />
+              </div>
+
               {/* Toggles */}
               <div className="flex flex-wrap items-center gap-6 pt-2 border-t dark:border-slate-800">
                 <label className="flex items-center gap-2 cursor-pointer font-bold text-slate-900 dark:text-slate-100">
@@ -1581,17 +1805,18 @@ export default function AdminDashboardPage() {
               <div className="pt-3 flex justify-end gap-3 border-t dark:border-slate-800">
                 <button
                   type="button"
-                  onClick={() => setShowAddModal(false)}
+                  onClick={() => { setShowAddModal(false); resetProductForm(); }}
                   className="px-5 py-2.5 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold rounded-xl"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-6 py-2.5 bg-[#ea580c] hover:bg-orange-600 text-white font-extrabold rounded-xl shadow-lg flex items-center gap-2"
+                  disabled={savingProduct}
+                  className="px-6 py-2.5 bg-[#ea580c] hover:bg-orange-600 disabled:opacity-60 text-white font-extrabold rounded-xl shadow-lg flex items-center gap-2"
                 >
                   <Save size={16} />
-                  <span>Save Product</span>
+                  <span>{savingProduct ? 'Saving...' : (editingProductId ? 'Update Product' : 'Save Product')}</span>
                 </button>
               </div>
 
