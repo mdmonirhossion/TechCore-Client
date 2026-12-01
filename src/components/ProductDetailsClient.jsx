@@ -596,6 +596,33 @@ export default function ProductDetailsClient({ product }) {
 
       </div>
 
+      {/* Product Description Card (Always Visible Below Specs) */}
+      <div id="description" className="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 space-y-4">
+        <h2 className="text-lg font-extrabold text-slate-900 border-b border-slate-200 pb-3">
+          Description
+        </h2>
+        <div className="space-y-2.5">
+          <h3 className="text-base font-bold text-slate-900">
+            {product.name}
+          </h3>
+          <p className="text-xs sm:text-sm text-slate-700 leading-relaxed whitespace-pre-line">
+            {product.description || `${product.name} is a high performance tech component with official warranty.`}
+          </p>
+        </div>
+      </div>
+
+      {/* Price Summary FAQ Card */}
+      <div className="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 space-y-2">
+        <h2 className="text-base font-bold text-slate-900">
+          What is the price of {product.name} in Bangladesh?
+        </h2>
+        <p className="text-xs sm:text-sm text-slate-700 leading-relaxed">
+          The latest price of {product.name} in Bangladesh is{' '}
+          <strong className="text-[#d92d20]">৳{cashPrice.toLocaleString()}</strong>. You can buy the{' '}
+          {product.name} at best price from our website or visit any of our showrooms.
+        </p>
+      </div>
+
     </div>
   );
 }
