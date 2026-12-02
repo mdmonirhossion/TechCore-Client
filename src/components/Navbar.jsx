@@ -97,24 +97,24 @@ export default function Navbar({ categoryTree = [] }) {
     <header suppressHydrationWarning className="w-full z-50 sticky top-0 bg-white shadow-sm border-b border-slate-200">
       
       {/* MONARCH IT ROYAL BLUE TOP HEADER (~74px height) */}
-      <div suppressHydrationWarning className="bg-gradient-to-r from-[#0f2bb0] via-[#1337b8] to-[#0e2482] text-white px-4 lg:px-8 py-3.5 min-h-[74px]">
-        <div suppressHydrationWarning className="max-w-[1320px] mx-auto flex items-center justify-between gap-4">
+      <div suppressHydrationWarning className="bg-gradient-to-r from-[#0f2bb0] via-[#1337b8] to-[#0e2482] text-white px-3 sm:px-4 lg:px-8 py-3 sm:py-3.5 min-h-[64px] sm:min-h-[74px]">
+        <div suppressHydrationWarning className="max-w-[1320px] mx-auto flex items-center justify-between gap-2 sm:gap-4">
         
         {/* Logo Section */}
-        <div suppressHydrationWarning className="flex items-center gap-3">
+        <div suppressHydrationWarning className="flex items-center gap-2 sm:gap-3 min-w-0">
           <button
-            className="lg:hidden text-white p-1 hover:bg-white/10 rounded-lg"
+            className="lg:hidden text-white p-1.5 hover:bg-white/10 rounded-lg flex-shrink-0"
             onClick={() => setMobileMenuOpen(true)}
             aria-label="Open Mobile Menu"
           >
-            <Menu size={24} />
+            <Menu size={22} />
           </button>
 
-          <Link href="/" className="flex items-center gap-2 group">
-            <div className="w-9 h-9 bg-orange-600 rounded-lg flex items-center justify-center text-white shadow-md group-hover:scale-105 transition-transform">
-              <Cpu size={22} className="stroke-[2.5]" />
+          <Link href="/" className="flex items-center gap-2 group flex-shrink-0">
+            <div className="w-8 h-8 sm:w-9 sm:h-9 bg-orange-600 rounded-lg flex items-center justify-center text-white shadow-md group-hover:scale-105 transition-transform">
+              <Cpu size={20} className="stroke-[2.5]" />
             </div>
-            <div className="flex items-center text-2xl font-black tracking-tight font-sans">
+            <div className="flex items-center text-lg sm:text-2xl font-black tracking-tight font-sans">
               <span className="text-white">TECH</span>
               <span className="text-orange-400">CORE</span>
             </div>
@@ -182,7 +182,7 @@ export default function Navbar({ categoryTree = [] }) {
         </div>
 
         {/* 6. HEADER ACTIONS */}
-        <div suppressHydrationWarning className="flex items-center gap-3 lg:gap-5">
+        <div suppressHydrationWarning className="flex items-center gap-1.5 sm:gap-3 lg:gap-5 flex-shrink-0">
           
           {/* Offers */}
           <Link href="/offers" className="hidden lg:flex items-center gap-2 text-slate-200 hover:text-white group">
@@ -222,7 +222,7 @@ export default function Navbar({ categoryTree = [] }) {
           </Link>
 
           {/* Wishlist Icon */}
-          <Link href="/wishlist" className="relative p-2 text-slate-300 hover:text-orange-500 transition-colors" title={t('wishlist')}>
+          <Link href="/wishlist" className="hidden md:flex relative p-2 text-slate-300 hover:text-orange-500 transition-colors" title={t('wishlist')}>
             <Heart size={22} />
             {wishlistCount > 0 && (
               <span className="absolute top-0 right-0 bg-orange-600 text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center">
@@ -232,7 +232,7 @@ export default function Navbar({ categoryTree = [] }) {
           </Link>
 
           {/* Compare Icon */}
-          <Link href="/compare" className="relative p-2 text-slate-300 hover:text-blue-400 transition-colors" title={t('compare')}>
+          <Link href="/compare" className="hidden md:flex relative p-2 text-slate-300 hover:text-blue-400 transition-colors" title={t('compare')}>
             <Scale size={22} />
             {compareCount > 0 && (
               <span className="absolute top-0 right-0 bg-blue-600 text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center">
@@ -252,12 +252,14 @@ export default function Navbar({ categoryTree = [] }) {
           </Link>
 
           {/* Language Switcher */}
-          <LanguageSwitcher />
+          <div className="hidden md:block">
+            <LanguageSwitcher />
+          </div>
 
           {/* Theme Toggle Button (Sun / Moon) */}
           <button
             onClick={toggleTheme}
-            className="w-9 h-9 rounded-full bg-slate-800 hover:bg-orange-600 flex items-center justify-center text-slate-200 hover:text-white transition-all shadow-md group"
+            className="hidden md:flex w-9 h-9 rounded-full bg-slate-800 hover:bg-orange-600 items-center justify-center text-slate-200 hover:text-white transition-all shadow-md group"
             title={mounted && theme === 'dark' ? t('lightMode') : t('darkMode')}
             aria-label="Toggle Theme"
           >
@@ -271,7 +273,7 @@ export default function Navbar({ categoryTree = [] }) {
           {/* PC Builder Button */}
           <Link
             href="/pc-builder"
-            className="bg-[#2563eb] hover:bg-blue-700 text-white text-xs font-bold px-4 py-2.5 rounded-lg flex items-center gap-2 shadow-md hover:shadow-blue-500/20 transition-all hover:scale-[1.02] active:scale-95"
+            className="hidden md:flex bg-[#2563eb] hover:bg-blue-700 text-white text-xs font-bold px-4 py-2.5 rounded-lg items-center gap-2 shadow-md hover:shadow-blue-500/20 transition-all hover:scale-[1.02] active:scale-95"
           >
             <Wrench size={16} />
             <span className="hidden sm:inline">{t('pcBuilder')}</span>
@@ -337,6 +339,40 @@ export default function Navbar({ categoryTree = [] }) {
               <Link href="/pc-builder" onClick={() => setMobileMenuOpen(false)} className="bg-blue-600 text-white font-bold px-4 py-2.5 rounded-lg flex items-center gap-2">
                 <Wrench size={16} /> {t('pcBuilder')}
               </Link>
+
+              {/* Wishlist & Compare in Mobile Drawer */}
+              <div className="grid grid-cols-2 gap-2">
+                <Link
+                  href="/wishlist"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-white text-xs font-bold px-3 py-2.5 rounded-lg flex items-center justify-between border border-slate-200 dark:border-slate-700"
+                >
+                  <span className="flex items-center gap-1.5">
+                    <Heart size={15} className="text-orange-500" />
+                    <span>{t('wishlist')}</span>
+                  </span>
+                  {wishlistCount > 0 && (
+                    <span className="bg-orange-600 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">
+                      {wishlistCount}
+                    </span>
+                  )}
+                </Link>
+                <Link
+                  href="/compare"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-white text-xs font-bold px-3 py-2.5 rounded-lg flex items-center justify-between border border-slate-200 dark:border-slate-700"
+                >
+                  <span className="flex items-center gap-1.5">
+                    <Scale size={15} className="text-blue-500" />
+                    <span>{t('compare')}</span>
+                  </span>
+                  {compareCount > 0 && (
+                    <span className="bg-blue-600 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">
+                      {compareCount}
+                    </span>
+                  )}
+                </Link>
+              </div>
 
               <div className="font-bold text-xs uppercase tracking-wider text-slate-400 pt-3">Categories</div>
               <MobileCategoryMenu

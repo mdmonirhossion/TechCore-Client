@@ -192,10 +192,10 @@ export default function ProductDetailsClient({ product }) {
     <div className="space-y-8 font-sans">
       
       {/* Top Product Summary Grid */}
-      <div className="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 grid grid-cols-1 lg:grid-cols-12 gap-8">
+      <div className="bg-white rounded-2xl p-4 sm:p-6 shadow-sm border border-slate-200 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8">
         
         {/* Left: Gallery (5 cols) */}
-        <div className="lg:col-span-5 space-y-4">
+        <div className="lg:col-span-5 min-w-0 space-y-4">
           <div className="relative aspect-square w-full rounded-xl overflow-hidden border border-slate-200 bg-[#f8fafc] flex items-center justify-center p-4">
             <Image
               src={activeImage}
@@ -230,22 +230,22 @@ export default function ProductDetailsClient({ product }) {
         </div>
 
         {/* Right: Info & Actions (7 cols) */}
-        <div className="lg:col-span-7 space-y-6">
+        <div className="lg:col-span-7 min-w-0 space-y-6">
           <div>
             <span className="text-xs font-bold text-[#0284c7] uppercase tracking-wider block mb-1">
               {brandName}
             </span>
-            <h1 className="text-xl sm:text-2xl font-black text-slate-900 leading-tight mb-2">
+            <h1 className="text-lg sm:text-2xl font-black text-slate-900 leading-tight mb-2 break-words">
               {product.name}
             </h1>
 
             {/* Quick Metadata Strip */}
-            <div className="flex flex-wrap items-center gap-3 text-xs text-slate-500">
+            <div className="flex flex-wrap items-center gap-2 sm:gap-3 text-xs text-slate-500">
               <span className="bg-emerald-50 text-emerald-700 font-semibold px-2.5 py-1 rounded-md flex items-center">
-                <CheckCircle2 className="w-3.5 h-3.5 mr-1" />
+                <CheckCircle2 className="w-3.5 h-3.5 mr-1 flex-shrink-0" />
                 {(product.stock ?? 10) > 0 ? 'In Stock' : 'Out of Stock'}
               </span>
-              <span className="bg-slate-100 text-slate-700 px-2.5 py-1 rounded-md">
+              <span className="bg-slate-100 text-slate-700 px-2.5 py-1 rounded-md break-all sm:break-normal">
                 Product Code: <strong className="text-slate-900">{skuOrCode}</strong>
               </span>
               <span className="bg-slate-100 text-slate-700 px-2.5 py-1 rounded-md">
@@ -255,11 +255,11 @@ export default function ProductDetailsClient({ product }) {
           </div>
 
           {/* Price & Payment Selector */}
-          <div className={`grid grid-cols-1 ${emiAvailable ? 'sm:grid-cols-2' : ''} gap-4 pt-2 border-t border-slate-100`}>
+          <div className={`grid grid-cols-1 ${emiAvailable ? 'sm:grid-cols-2' : ''} gap-3 sm:gap-4 pt-2 border-t border-slate-100`}>
             {/* Cash Option */}
             <label
               onClick={() => setPaymentOption('cash')}
-              className={`p-4 rounded-xl border-2 cursor-pointer transition-all ${
+              className={`p-3.5 sm:p-4 rounded-xl border-2 cursor-pointer transition-all ${
                 paymentOption === 'cash' || !emiAvailable
                   ? 'border-[#ea580c] bg-orange-50/40 shadow-sm'
                   : 'border-slate-200 hover:border-slate-300 bg-white'
@@ -390,13 +390,13 @@ export default function ProductDetailsClient({ product }) {
       </div>
 
       {/* Specification, Features, Reviews & Q&A Tabs */}
-      <div className="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 space-y-6">
-        <div className="flex items-center space-x-6 border-b pb-2 overflow-x-auto text-xs font-bold">
+      <div className="bg-white rounded-2xl p-4 sm:p-6 shadow-sm border border-slate-200 space-y-6">
+        <div className="flex items-center space-x-5 sm:space-x-6 border-b pb-2 overflow-x-auto text-xs font-bold">
           {['specs', 'features', 'reviews', 'qa'].map(tab => (
             <button
               key={tab}
               onClick={() => setActiveTab(tab)}
-              className={`pb-2.5 uppercase tracking-wider border-b-2 transition-all ${
+              className={`pb-2.5 uppercase tracking-wider border-b-2 transition-all whitespace-nowrap ${
                 activeTab === tab
                   ? 'border-[#ea580c] text-[#ea580c]'
                   : 'border-transparent text-slate-500 hover:text-slate-900'
@@ -597,22 +597,22 @@ export default function ProductDetailsClient({ product }) {
       </div>
 
       {/* Product Description Card (Always Visible Below Specs) */}
-      <div id="description" className="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 space-y-4">
+      <div id="description" className="bg-white rounded-2xl p-4 sm:p-6 shadow-sm border border-slate-200 space-y-4">
         <h2 className="text-lg font-extrabold text-slate-900 border-b border-slate-200 pb-3">
           Description
         </h2>
         <div className="space-y-2.5">
-          <h3 className="text-base font-bold text-slate-900">
+          <h3 className="text-base font-bold text-slate-900 break-words">
             {product.name}
           </h3>
-          <p className="text-xs sm:text-sm text-slate-700 leading-relaxed whitespace-pre-line">
+          <p className="text-xs sm:text-sm text-slate-700 leading-relaxed whitespace-pre-line break-words">
             {product.description || `${product.name} is a high performance tech component with official warranty.`}
           </p>
         </div>
       </div>
 
       {/* Price Summary FAQ Card */}
-      <div className="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 space-y-2">
+      <div className="bg-white rounded-2xl p-4 sm:p-6 shadow-sm border border-slate-200 space-y-2">
         <h2 className="text-base font-bold text-slate-900">
           What is the price of {product.name} in Bangladesh?
         </h2>
