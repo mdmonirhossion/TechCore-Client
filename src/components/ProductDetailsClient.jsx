@@ -189,10 +189,10 @@ export default function ProductDetailsClient({ product }) {
   const specsList = getSpecsList();
 
   return (
-    <div className="space-y-8 font-sans">
+    <div className="w-full min-w-0 space-y-8 font-sans">
       
       {/* Top Product Summary Grid */}
-      <div className="bg-white rounded-2xl p-4 sm:p-6 shadow-sm border border-slate-200 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8">
+      <div className="w-full min-w-0 bg-white rounded-2xl p-4 sm:p-6 shadow-sm border border-slate-200 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8">
         
         {/* Left: Gallery (5 cols) */}
         <div className="lg:col-span-5 min-w-0 space-y-4">
@@ -390,8 +390,8 @@ export default function ProductDetailsClient({ product }) {
       </div>
 
       {/* Specification, Features, Reviews & Q&A Tabs */}
-      <div className="bg-white rounded-2xl p-4 sm:p-6 shadow-sm border border-slate-200 space-y-6">
-        <div className="flex items-center space-x-5 sm:space-x-6 border-b pb-2 overflow-x-auto text-xs font-bold">
+      <div className="w-full min-w-0 bg-white rounded-2xl p-4 sm:p-6 shadow-sm border border-slate-200 space-y-6">
+        <div className="w-full min-w-0 flex items-center space-x-5 sm:space-x-6 border-b pb-2 overflow-x-auto text-xs font-bold">
           {['specs', 'features', 'reviews', 'qa'].map(tab => (
             <button
               key={tab}

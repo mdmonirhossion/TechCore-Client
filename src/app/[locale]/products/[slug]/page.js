@@ -51,13 +51,13 @@ export default async function ProductDetailPage({ params }) {
   }
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
-      <nav className="flex items-center space-x-2 text-xs text-slate-500 dark:text-slate-400 overflow-x-auto pb-2 border-b border-slate-200 dark:border-slate-800">
-        <Link href="/" className="hover:text-orange-600 dark:hover:text-orange-400">Home</Link>
+    <div className="w-full min-w-0 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+      <nav className="w-full min-w-0 flex items-center space-x-2 text-xs text-slate-500 dark:text-slate-400 overflow-x-auto pb-2 border-b border-slate-200 dark:border-slate-800">
+        <Link href="/" className="hover:text-orange-600 dark:hover:text-orange-400 flex-shrink-0">Home</Link>
         <ChevronRight className="w-3 h-3 text-slate-400 flex-shrink-0" />
-        <Link href="/products" className="hover:text-orange-600 dark:hover:text-orange-400">Products</Link>
+        <Link href="/products" className="hover:text-orange-600 dark:hover:text-orange-400 flex-shrink-0">Products</Link>
         <ChevronRight className="w-3 h-3 text-slate-400 flex-shrink-0" />
-        <span className="font-semibold text-slate-900 dark:text-slate-100 truncate max-w-xs">{product.name}</span>
+        <span className="font-semibold text-slate-900 dark:text-slate-100 truncate min-w-0">{product.name}</span>
       </nav>
 
       <ProductDetailsClient product={product} />

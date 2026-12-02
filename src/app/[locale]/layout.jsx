@@ -148,7 +148,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
           <NextIntlClientProvider messages={messages} locale={locale}>
             <ShopProvider>
               <Navbar categoryTree={categoryTree} />
-              <main className="w-full flex-grow flex flex-col">{children}</main>
+              <main className="w-full min-w-0 flex-grow flex flex-col overflow-x-clip">{children}</main>
               <Footer />
               <FloatingActions />
             </ShopProvider>
