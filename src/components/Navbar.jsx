@@ -122,7 +122,7 @@ export default function Navbar({ categoryTree = [] }) {
         </div>
 
         {/* 5. SEARCH BAR */}
-        <div suppressHydrationWarning className="relative flex-1 max-w-2xl hidden md:block">
+        <div suppressHydrationWarning className="relative flex-1 min-w-0 max-w-2xl hidden lg:block">
           <form onSubmit={handleSearchSubmit} className="relative">
             <input
               type="text"
@@ -185,7 +185,7 @@ export default function Navbar({ categoryTree = [] }) {
         <div suppressHydrationWarning className="flex items-center gap-1.5 sm:gap-3 lg:gap-5 flex-shrink-0">
           
           {/* Offers */}
-          <Link href="/offers" className="hidden lg:flex items-center gap-2 text-slate-200 hover:text-white group">
+          <Link href="/offers" className="hidden xl:flex items-center gap-2 text-slate-200 hover:text-white group">
             <div className="w-9 h-9 rounded-full bg-slate-800 flex items-center justify-center group-hover:bg-orange-600 transition-colors">
               <Gift size={18} className="text-orange-500 group-hover:text-white" />
             </div>
@@ -211,7 +211,7 @@ export default function Navbar({ categoryTree = [] }) {
             <div className="w-9 h-9 rounded-full bg-slate-800 flex items-center justify-center group-hover:bg-blue-600 transition-colors">
               <User size={18} className="text-slate-300 group-hover:text-white" />
             </div>
-            <div className="text-left text-xs hidden sm:block">
+            <div className="text-left text-xs hidden sm:block lg:hidden xl:block">
               <span className="block font-bold text-white leading-tight">
                 {mounted && user ? (user.name ? user.name.split(' ')[0] : 'User') : t('account')}
               </span>
@@ -283,8 +283,8 @@ export default function Navbar({ categoryTree = [] }) {
       </div>
     </div>
 
-      {/* Mobile Search Bar */}
-      <div className="p-3 bg-[#0f2bb0] border-t border-blue-900 md:hidden">
+      {/* Mobile & Tablet Search Bar */}
+      <div className="p-3 bg-[#0f2bb0] border-t border-blue-900 lg:hidden">
         <form onSubmit={handleSearchSubmit} className="relative">
           <input
             type="text"
